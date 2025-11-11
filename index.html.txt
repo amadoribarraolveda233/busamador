@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NeoBus Nuevo León</title>
+<style>
+:root {
+  --naranja: #FF7A00;
+  --morado: #6C00FF;
+  --gris: #2A2A2A;
+  --negro: #1A1A1A;
+}
+body {
+  margin: 0;
+  font-family: 'Poppins', sans-serif;
+  background: linear-gradient(135deg, var(--negro) 0%, #2A0033 100%);
+  color: #fff;
+  min-height: 100vh;
+}
+header {
+  text-align: center;
+  padding: 2rem;
+  background: linear-gradient(90deg, var(--naranja), var(--morado));
+  box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+}
+header h1 {
+  font-size: 3rem;
+  letter-spacing: 2px;
+  margin: 0;
+}
+header p {
+  margin-top: 0.5rem;
+  color: #eee;
+}
+main {
+  max-width: 1200px;
+  margin: auto;
+  padding: 2rem;
+}
+section {
+  background: var(--gris);
+  margin-top: 2rem;
+  padding: 2rem;
+  border-radius: 15px;
+  box-shadow: 0 0 25px rgba(108, 0, 255, 0.2);
+}
+h2 { color: var(--naranja); margin-bottom: 1rem; }
+input, select {
+  margin: 0.5rem;
+  padding: 0.8rem;
+  border: none;
+  border-radius: 10px;
+  outline: none;
+  font-size: 1rem;
+}
+button {
+  background: linear-gradient(90deg, var(--naranja), var(--morado));
+  border: none;
+  padding: 0.8rem 1.5rem;
+  border-radius: 12px;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.3s;
+}
+button:hover { opacity: 0.8; }
+.bus-option {
+  display: flex;
+  align-items: center;
+  background: #333;
+  border-radius: 12px;
+  padding: 1rem;
+  margin-top: 1rem;
+  cursor: pointer;
+}
+.bus-option img { width: 180px; border-radius: 12px; }
+.bus-info { text-align: left; flex: 1; margin-left: 1rem; }
+.bus-info h3 { color: var(--naranja); margin: 0; }
+.bus-info p { margin: 0.3rem 0; color: #ccc; }
+.bus-seats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  justify-items: center;
+  margin-top: 1rem;
+}
+.seat {
+  background: #444;
+  width: 60px;
+  height: 60px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.3s;
+}
+.seat:hover { transform: scale(1.1); }
+.seat.selected { background: linear-gradient(90deg, var(--naranja), var(--morado)); color: white; }
+.seat.occupied { background: #666; color: #aaa; cursor: not-allowed; }
+.legend { display: flex; justify-content: center; margin-top: 1rem; gap: 2rem; }
+.legend span { display: flex; align-items: center; gap: 0.5rem; color: #ccc; }
+.legend div { width: 20px; height: 20px; border-radius: 5px; }
+.available { background: #444; }
+.taken { background: #666; }
+.chosen { background: linear-gradient(90deg, var(--naranja), var(--morado)); }
+.map {
+  background: #111;
+  border-radius: 15px;
+  height: 250px;
+  position: relative;
+  overflow: hidden;
+  margin-top: 1rem;
+}
+.bus-icon { position: absolute; font-size: 2rem; transition: all 0.8s ease; }
+.payment-summary {
+  margin-top: 1rem;
+  background: #333;
+  padding: 1rem;
+  border-radius: 12px;
+}
+footer { text-align: center; margin-top: 3rem; color: #777; }
+</style>
+</head>
+<body>
+
+<header>
+<h1>NeoBus – Rutas Nuevo León</h1>
+<p>Selecciona tu ruta y reserva tu asiento</p>
+</header>
+
+<main>
+<section id="bus-search">
+<h2>Compra tu boleto</h2>
+<select id="origen"></select>
+<select id="destino"></select>
+<input type="date" id="fecha">
+<button onclick="buscarViaje()">Buscar viaje</button>
+</section>
+
+<section id="bus-details" style="display:none;">
+<h2>Detalles del viaje</h2>
+<div id="busOptions"></div>
+</section>
+
+<section id="seat-selection" style="display:none;">
+<h2>Selecciona tu asiento</h2>
+<div class="bus-seats" id="seatsContainer"></div>
+<div class="legend">
+  <span><div class="available"></div>Disponible</span>
+  <span><div class="taken"></div>Ocupado</span>
+  <span><div class="chosen"></div>Seleccionado</span>
+</div>
+</section>
+
+<section id="map-section" style="display:none;">
+<h2>Ubicación en tiempo real</h2>
+<div class="map"><div class="bus-icon" id="busIcon">🚌</div></div>
+</section>
+
+<section id="payment-section" style="display:none;">
+<h2>Pago con tarjeta</h2>
+<div class="payment-summary" id="summary">
+  <p><b>Ruta:</b> <span id="summaryRoute"></span></p>
+  <p><b>Asiento:</b> <span id="summarySeat"></span></p>
+  <p><b>Precio:</b> $<span id="summaryPrice"></span> MXN</p>
+</div>
+<input type="text" id="cardName" placeholder="Nombre en la tarjeta">
+<input type="text" id="cardNumber" placeholder="Número de tarjeta">
+<input type="text" id="cardExpiry" placeholder="MM/AA">
+<input type="text" id="cardCvv" placeholder="CVV">
+<button onclick="procesarPago()">Pagar y confirmar</button>
+</section>
+</main>
+
+<footer>
+<p>© 2025 NeoBus – Transporte Nuevo León</p>
+</footer>
+
+<script>
+const rutas = [
+  {id:1, nombre:"Ruta 130", origen:"Monterrey", destino:"San Pedro", precio:25, img:"https://via.placeholder.com/400x200.png?text=Ruta+130"},
+  {id:2, nombre:"Ruta 110", origen:"Monterrey", destino:"Santa Catarina", precio:20, img:"https://via.placeholder.com/400x200.png?text=Ruta+110"},
+  {id:3, nombre:"Ruta 150", origen:"Guadalupe", destino:"Monterrey", precio:18, img:"https://via.placeholder.com/400x200.png?text=Ruta+150"},
+  {id:4, nombre:"Ruta 200", origen:"Apodaca", destino:"Monterrey", precio:22, img:"https://via.placeholder.com/400x200.png?text=Ruta+200"},
+  {id:5, nombre:"Ruta 140", origen:"San Nicolás", destino:"Monterrey", precio:24, img:"https://via.placeholder.com/400x200.png?text=Ruta+140"},
+];
+
+// Llenado dinámico de origen y destino
+const origenSelect = document.getElementById("origen");
+const destinoSelect = document.getElementById("destino");
+const origenes = [...new Set(rutas.map(r=>r.origen))];
+const destinos = [...new Set(rutas.map(r=>r.destino))];
+
+origenes.forEach(o=>{
+  const opt = document.createElement("option"); opt.value=o; opt.text=o;
+  origenSelect.appendChild(opt);
+});
+destinos.forEach(d=>{
+  const opt = document.createElement("option"); opt.value=d; opt.text=d;
+  destinoSelect.appendChild(opt);
+});
+
+let selectedRoute = null;
+let selectedSeat = null;
+
+function buscarViaje() {
+  const origen = origenSelect.value;
+  const destino = destinoSelect.value;
+  const fecha = document.getElementById("fecha").value;
+  if(!origen||!destino||!fecha){ alert("Completa todos los campos"); return; }
+  const opciones = rutas.filter(r=>r.origen===origen && r.destino===destino);
+  const busOptionsDiv = document.getElementById("busOptions");
+  busOptionsDiv.innerHTML="";
+  if(opciones.length===0){ busOptionsDiv.innerHTML="<p>No hay rutas disponibles.</p>"; }
+  opciones.forEach(r=>{
+    const div = document.createElement("div");
+    div.className="bus-option";
+    div.innerHTML=`<img src="${r.img}" alt="${r.nombre}"><div class="bus-info"><h3>${r.nombre}</h3><p><b>Origen:</b> ${r.origen}</p><p><b>Destino:</b> ${r.destino}</p><p><b>Precio:</b> $${r.precio} MXN</p></div>`;
+    div.onclick=()=>seleccionarRuta(r);
+    busOptionsDiv.appendChild(div);
+  });
+  document.getElementById("bus-details").style.display="block";
+}
+
+function seleccionarRuta(r) {
+  selectedRoute = r;
+  document.getElementById("seat-selection").style.display="block";
+  document.getElementById("map-section").style.display="block";
+  generarAsientos();
+  iniciarMovimiento();
+}
+
+function generarAsientos() {
+  const container = document.getElementById("seatsContainer");
+  container.innerHTML="";
+  const ocupados = [3,5,8,12];
+  selectedSeat = null;
+  for(let i=1;i<=16;i++){
+    const seat=document.createElement("div");
+    seat.className="seat"; seat.textContent=i;
+    if(ocupados.includes(i)){ seat.classList.add("occupied"); } 
+    else{
+      seat.onclick=()=>{
+        if(seat.classList.contains("occupied")) return;
+        document.querySelectorAll(".seat").forEach(s=>s.classList.remove("selected"));
+        seat.classList.add("selected");
+        selectedSeat=i;
+        document.getElementById("payment-section").style.display="block";
+        document.getElementById("summarySeat").innerText=selectedSeat;
+        document.getElementById("summaryRoute").innerText=selectedRoute.nombre;
+        document.getElementById("summaryPrice").innerText=selectedRoute.precio;
+      }
+    }
+    container.appendChild(seat);
+  }
+}
+
+let busPos={x:5,y:50};
+function iniciarMovimiento(){
+  const busIcon=document.getElementById("busIcon");
+  setInterval(()=>{
+    busPos.x += Math.random()*5;
+    busPos.y += (Math.random()-0.5)*3;
+    if(busPos.x>90) busPos.x=5;
+    busIcon.style.left=busPos.x+"%";
+    busIcon.style.top=busPos.y+"%";
+  },1000);
+}
+
+function procesarPago(){
+  const name = document.getElementById("cardName").value;
+  const number = document.getElementById("cardNumber").value;
+  const expiry = document.getElementById("cardExpiry").value;
+  const cvv = document.getElementById("cardCvv").value;
+  if(!name||!number||!expiry||!cvv){ alert("Completa todos los datos de pago."); return; }
+  if(!selectedSeat){ alert("Selecciona tu asiento."); return; }
+  alert(`✅ Pago realizado con éxito\nRuta: ${selectedRoute.nombre}\nAsiento: ${selectedSeat}\nPrecio: $${selectedRoute.precio} MXN`);
+}
+</script>
+
+</body>
+</html>
